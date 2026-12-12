@@ -332,6 +332,31 @@
     .record-list{grid-template-columns:1fr}
     .slot .hint{font-size:12px}
   }
+
+/* 自爪カード：既存スタジオとは独立した編集画面 */
+#view-nail.active{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:26px;align-items:start}
+#view-nail>div{min-width:0}
+#view-nail .field{margin-bottom:16px}
+#view-nail input,#view-nail select,#view-nail textarea{max-width:100%;min-width:0}
+.nc-chips{display:flex;flex-wrap:wrap;gap:8px}
+.nc-chip{font:inherit;font-size:14px;text-align:left;line-height:1.6;min-height:44px;padding:9px 12px;border:1px solid #d5e6f3;border-radius:14px;color:#55758A;background:white;cursor:pointer}
+.nc-chip[aria-pressed=true]{background:#DCEFFF;border-color:#55758A;color:#3c4d5c}
+.nc-chip[aria-pressed=true]::before{content:"✓ "}
+.nc-chip:focus-visible{outline:2px solid #55758A;outline-offset:2px}
+.nc-note{font-size:13px;line-height:1.8;color:#55758A;margin:10px 0}
+#nc-file{display:block;width:100%;font:inherit;font-size:14px;padding:10px 0}
+#nc-photo{display:block;width:100%;height:auto;touch-action:none;cursor:grab;border:1px solid #C9A96E;border-radius:12px}
+#nc-photo:active{cursor:grabbing}
+.nc-adjust label{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:12px}
+.nc-adjust input[type=range]{width:100%;min-height:36px;accent-color:#55758A}
+#nc-preview{display:block;width:100%;height:auto}
+#nc-result{margin-top:16px}
+#nc-result img{display:block;width:100%;height:auto;border-radius:10px}
+#nc-result[hidden]{display:none}
+#nc-count{display:block;text-align:right;font-size:12px;color:#55758A}
+@media(max-width:980px){#view-nail.active{grid-template-columns:1fr}}
+@media(max-width:600px){#view-nail.active{gap:18px}nav .tab{padding:11px 14px;letter-spacing:.04em}#view-nail .grid2{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -347,6 +372,7 @@
 <nav>
   <button class="tab active" data-view="editor">作成スタジオ</button>
   <button class="tab" data-view="list">お客さま一覧<span class="count" id="recCount">0</span></button>
+  <button class="tab" data-view="nail">自爪カード</button>
 </nav>
 
 <main>
@@ -496,6 +522,40 @@
       <div class="record-list" id="recordList"></div>
     </div>
   </section>
+
+<section id="view-nail" class="view" aria-label="自爪カード">
+ <div>
+  <div class="card">
+   <h2>自爪の状態カード</h2>
+   <p class="nc-note">写真と伝えたい項目を選んで、お客さまへ。入力はタブを切り替えても残ります（ページを閉じると消えます）。</p>
+   <div class="grid2">
+    <div class="field"><label for="nc-date">日付</label><input id="nc-date" type="date"></div>
+    <div class="field"><label for="nc-name">お客さまのお名前（任意）</label><input id="nc-name" type="text" maxlength="40" placeholder="お名前のみ（さまは自動で付きます）"></div>
+    <div class="field"><label for="nc-staff">担当</label><select id="nc-staff"><option>香奈</option><option>里穂</option><option>しほり</option></select></div>
+   </div>
+   <div class="field"><label for="nc-file">写真1枚</label><input id="nc-file" type="file" accept="image/*"></div>
+   <canvas id="nc-photo" width="900" height="400" tabindex="0" aria-label="写真の位置調整。ドラッグまたは矢印キーで移動"></canvas>
+   <p class="nc-note">写真をドラッグ・タッチで移動できます。キーボードでは写真を選び、矢印キーで調整できます。</p>
+   <div class="nc-adjust" id="nc-adjust"></div>
+   <button class="btn ghost" id="nc-reset" type="button">写真の調整を元に戻す</button>
+   <p class="nc-note" id="nc-photo-status" role="status"></p>
+  </div>
+  <div class="card">
+   <div class="field"><label id="nc-condition-label">今日の爪の状態（複数選択）</label><div class="nc-chips" id="nc-condition" role="group" aria-labelledby="nc-condition-label"></div></div>
+   <div class="field"><label id="nc-care-label">おうちケア（複数選択）</label><div class="nc-chips" id="nc-care" role="group" aria-labelledby="nc-care-label"></div></div>
+   <div class="field"><label for="nc-comment">担当からのひと言（目安80字・最大240字）</label><textarea id="nc-comment" maxlength="240" placeholder="お客さまへのメッセージ"></textarea><output id="nc-count" for="nc-comment">0字 / 目安80字</output><div id="nc-warn" class="ng-warn" role="status"></div></div>
+  </div>
+ </div>
+ <div class="card">
+  <h2>カードプレビュー（1080 × 1350）</h2>
+  <div class="canvas-wrap"><canvas id="nc-preview" width="1080" height="1350" aria-label="自爪の状態カードのプレビュー"></canvas></div>
+  <p class="nc-note" id="nc-layout-status" role="status"></p>
+  <div class="btn-row"><button class="btn rose" id="nc-export" disabled>画像を書き出す（PNG）</button></div>
+  <div id="nc-result" hidden><img id="nc-export-img" alt="書き出した自爪の状態カード"><div class="save-hint">スマホの方は、上の画像を<strong>長押し →「写真に追加」（または「画像を保存」）</strong>で端末に保存できます。<br>パソコンの方は自動でダウンロードが始まります。</div></div>
+  <p class="nc-note">保存した画像を、エルメのチャットでお客さまに送ってください</p>
+ </div>
+</section>
+
 </main>
 
 <div id="toast"></div>
@@ -524,6 +584,7 @@ const WORD_RULES = [
   [/地爪/g, "自爪"],
   [/矯正/g, "ケア"],
   [/治療/g, "ケア"],
+  [/診断/g, "状態の確認"],
   [/完治/g, "すこやかな指先"],
   [/改善/g, "変化"],
   [/治り/g, "整い"],
@@ -532,7 +593,7 @@ const WORD_RULES = [
   [/治し/g, "整え"],
   [/治っ/g, "整っ"],
 ];
-const NG_LABELS = ["お爪", "地爪", "矯正", "治療", "完治", "改善", "治"];
+const NG_LABELS = ["診断", "お爪", "地爪", "矯正", "治療", "完治", "改善", "治"];
 
 function sanitizeText(text) {
   let out = text || "";
@@ -1406,6 +1467,261 @@ window.BA = {
   shouldLock, showLock, tryUnlock,
   idb: { put: idbPut, get: idbGet, all: idbAll, del: idbDelete },
 };
+
+/* ---------- 自爪カード（写真・入力はメモリ内のみ） ---------- */
+const nailCard = {
+ image:null, adjusted:null, logo:null, zoom:100, brightness:0, contrast:0, warmth:0, saturation:0,
+ x:0, y:0, frame:0, loading:false, loadToken:0, fits:true
+};
+const NC_FONT = '"Yu Mincho","游明朝",serif';
+const NC_CONDITIONS = ["きれいな状態です","乾燥ぎみです","薄くなっている部分があります","全体的に薄くなっています","二枚爪・欠けがあります","甘皮まわりが乾燥ぎみです"];
+const NC_CARE = ["オイルはこまめに","保湿を習慣に","欠けたらやすりで整えて","爪先を道具がわりに使わない","爪先ではなく、指の腹を使う"];
+const NC_LEGACY_LABELS = {
+ "オイルを1日1回、爪の根元に":"オイルはこまめに",
+ "手洗いのあとは保湿を":"保湿を習慣に"
+};
+function ncSelected(id){
+ const items=id==="nc-condition"?NC_CONDITIONS:NC_CARE,selected=new Set();
+ for(const b of document.querySelectorAll("#"+id+" button")){
+  const label=NC_LEGACY_LABELS[b.textContent]||b.textContent;
+  if(!items.includes(label)){b.remove();continue;}
+  b.textContent=label;
+  if(b.getAttribute("aria-pressed")==="true")selected.add(label);
+ }
+ return items.filter(label=>selected.has(label));
+}
+function ncFont(ctx,size){ctx.font="500 "+size+"px "+NC_FONT;}
+function ncWrap(ctx,text,width){
+ const lines=[];
+ for(const paragraph of text.replace(/\r/g,"").split("\n")){
+  let line="";
+  for(const ch of paragraph){
+   if(line && ctx.measureText(line+ch).width>width){lines.push(line);line=ch;}
+   else line+=ch;
+  }
+  lines.push(line);
+ }
+ return lines;
+}
+function ncAdjustPixels(){
+ if(!nailCard.image)return;
+ const cv=document.createElement("canvas"),img=nailCard.image;
+ const scale=Math.min(1,1400/Math.max(img.width,img.height));
+ cv.width=Math.round(img.width*scale);cv.height=Math.round(img.height*scale);
+ const ctx=cv.getContext("2d",{willReadFrequently:true});
+ ctx.drawImage(img,0,0,cv.width,cv.height);
+ const pixels=ctx.getImageData(0,0,cv.width,cv.height),d=pixels.data;
+ const bright=1+nailCard.brightness/100,contrast=1+nailCard.contrast/100,sat=1+nailCard.saturation/100,warm=nailCard.warmth*0.7;
+ for(let i=0;i<d.length;i+=4){
+  const r=(d[i]*bright-128)*contrast+128+warm;
+  const g=(d[i+1]*bright-128)*contrast+128;
+  const b=(d[i+2]*bright-128)*contrast+128-warm;
+  const gray=.2126*r+.7152*g+.0722*b;
+  d[i]=gray+(r-gray)*sat;d[i+1]=gray+(g-gray)*sat;d[i+2]=gray+(b-gray)*sat;
+ }
+ ctx.putImageData(pixels,0,0);nailCard.adjusted=cv;
+}
+function ncPhoto(ctx,x,y,w,h){
+ ctx.save();roundedRectPath(ctx,x,y,w,h,20);ctx.clip();
+ ctx.fillStyle="#e8f3fc";ctx.fillRect(x,y,w,h);
+ if(nailCard.adjusted){
+  const img=nailCard.adjusted,s=Math.max(w/img.width,h/img.height)*nailCard.zoom/100;
+  const dw=img.width*s,dh=img.height*s;
+  const dx=nailCard.x*(dw-w)/2,dy=nailCard.y*(dh-h)/2;
+  ctx.drawImage(img,x+(w-dw)/2+dx,y+(h-dh)/2+dy,dw,dh);
+ }else{
+  ncFont(ctx,36);ctx.fillStyle="#55758A";ctx.textAlign="center";ctx.fillText("お写真を選んでください",x+w/2,y+h/2);
+ }
+ ctx.restore();
+ roundedRectPath(ctx,x,y,w,h,20);ctx.strokeStyle="#C9A96E";ctx.lineWidth=1.5;ctx.stroke();
+}
+function ncQueue(recolor=false){
+ nailCard.recolor=nailCard.recolor||recolor;
+ $("#nc-result").hidden=true;
+ if(nailCard.frame)return;
+ nailCard.frame=requestAnimationFrame(()=>{
+  nailCard.frame=0;
+  if(nailCard.recolor){ncAdjustPixels();nailCard.recolor=false;}
+  ncRender();
+ });
+}
+function ncRender(){
+ const cv=$("#nc-preview"),ctx=cv.getContext("2d");
+ const gradient=ctx.createLinearGradient(0,0,1080,1350);
+ gradient.addColorStop(0,"#F4F9FE");gradient.addColorStop(1,"#ffffff");
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,1080,1350);
+ ctx.strokeStyle="#C9A96E";ctx.lineWidth=1.5;ctx.strokeRect(24,24,1032,1302);ctx.strokeRect(33,33,1014,1284);
+ ctx.textBaseline="alphabetic";ctx.textAlign="center";
+ ctx.fillStyle="#4D4D4D";ncFont(ctx,48);ctx.fillText("自爪の状態カード",540,104);
+ ctx.fillStyle="#55758A";ncFont(ctx,23);ctx.fillText("Nail Condition Card",540,147);
+ const name=$("#nc-name").value.trim(),staff=$("#nc-staff").value,date=$("#nc-date").value;
+ ncFont(ctx,32);ctx.textAlign="left";ctx.fillText(fmtDateJp(date),90,207);
+ ctx.textAlign="right";ctx.fillText("担当 "+staff,990,207);
+ ncFont(ctx,36);ctx.textAlign="center";
+ const nameLines=name?ncWrap(ctx,name+"さま",900):[];
+ nameLines.forEach((line,i)=>ctx.fillText(line,540,263+i*42));
+ const photoY= nameLines.length ? 295+(nameLines.length-1)*42 : 250;
+ const sections=[];
+ const condition=ncSelected("nc-condition"),care=ncSelected("nc-care"),comment=$("#nc-comment").value.trim();
+ if(condition.length)sections.push({title:"今日の爪の状態",items:condition,bullet:true});
+ if(care.length)sections.push({title:"おうちケア",items:care,bullet:true});
+ if(comment)sections.push({title:"担当からのメッセージ",items:[comment],bullet:false});
+ function measure(size,extra){
+  return sections.map(section=>{
+   const fontSize=section.bullet?Math.max(36,size-4):size;
+   ncFont(ctx,fontSize);
+   const lines=section.items.map(t=>ncWrap(ctx,t,section.bullet?854:900));
+   const lineHeight=fontSize+(section.bullet?extra:4);
+   return {...section,fontSize,lineHeight,lines,height:54+lines.reduce((n,l)=>n+l.length*lineHeight,0)};
+  });
+ }
+ // Preserve the previous photo height before allocating section spacing.
+ let photoH=400;
+ for(let size=40;size>=36;size--){
+  ncFont(ctx,size);
+  const oldTotal=sections.reduce((sum,b)=>sum+50+b.items.reduce((n,t)=>n+ncWrap(ctx,t,b.bullet?854:900).length*(size+4),0),0);
+  photoH=Math.min(400,1206-photoY-16-oldTotal);
+  if(photoH>=180)break;
+ }
+ photoH=Math.max(180,photoH);
+ let blocks,total,gap=40;
+ const available=1206-photoY-photoH;
+ for(let size=40;size>=36;size--){
+  blocks=measure(size,10);
+  total=blocks.reduce((sum,b)=>sum+b.height,0);
+  if(total+40*blocks.length<=available)break;
+ }
+ if(blocks.length){
+  gap=Math.max(12,Math.min(40,(available-total)/blocks.length));
+  if(total+gap*blocks.length>available){
+   blocks=measure(36,4);
+   total=blocks.reduce((sum,b)=>sum+b.height,0);
+  }
+  photoH=Math.max(180,Math.min(photoH,1206-photoY-total-gap*blocks.length));
+  gap=Math.max(gap,(1206-photoY-photoH-total)/blocks.length);
+ }
+ nailCard.fits=photoY+photoH+total+gap*blocks.length<=1206+0.001;
+ const photo=$("#nc-photo");
+ if(photo.height!==Math.round(photoH))photo.height=Math.round(photoH);
+ const pc=photo.getContext("2d");pc.clearRect(0,0,photo.width,photo.height);
+ ncPhoto(pc,0,0,900,photo.height);
+ ncPhoto(ctx,90,photoY,900,photoH);
+ let y=photoY+photoH;
+ // 本文36pxを下限にし、入りきらない内容は書き出さず短縮を案内する。
+ ctx.save();ctx.beginPath();ctx.rect(75,y-2,930,Math.max(0,1206-y));ctx.clip();
+ for(const block of blocks){
+  y+=gap;
+  ctx.textAlign="left";ctx.fillStyle="#55758A";ncFont(ctx,36);ctx.fillText(block.title,90,y+30);
+  ctx.strokeStyle="#C9A96E";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(90,y+38);ctx.lineTo(990,y+38);ctx.stroke();
+  y+=54;ncFont(ctx,block.fontSize);ctx.fillStyle="#4D4D4D";
+  for(const lines of block.lines){
+   lines.forEach((line,i)=>{
+    if(block.bullet&&i===0){ctx.fillStyle="#85C8FE";ctx.fillText("◇",90,y+block.fontSize);ctx.fillStyle="#4D4D4D";}
+    ctx.fillText(line,block.bullet?136:90,y+block.fontSize);y+=block.lineHeight;
+   });
+  }
+ }
+ ctx.restore();
+ ctx.strokeStyle="#C9A96E";ctx.beginPath();ctx.moveTo(90,1220);ctx.lineTo(990,1220);ctx.stroke();
+ if(nailCard.logo){
+  const s=Math.min(375/nailCard.logo.width,90/nailCard.logo.height);
+  const w=nailCard.logo.width*s,h=nailCard.logo.height*s;
+  ctx.drawImage(nailCard.logo,540-w/2,1268-h/2,w,h);
+ }
+ $("#nc-layout-status").textContent=nailCard.fits?"": "文字を読みやすく収めるため、コメント・お名前を短くするか、選択項目を減らしてください。";
+ $("#nc-export").disabled=!nailCard.image||!nailCard.logo||nailCard.loading||!nailCard.fits;
+}
+function ncReset(){
+ Object.assign(nailCard,{zoom:100,brightness:0,contrast:0,warmth:0,saturation:0,x:0,y:0});
+ for(const key of ["zoom","brightness","contrast","warmth","saturation"]){
+  $("#nc-"+key).value=nailCard[key];
+  $("#nc-"+key+"-value").textContent=nailCard[key]+"%";
+ }
+ ncQueue(true);
+}
+async function ncExport(){
+ if(nailCard.loading||!nailCard.image)return;
+ const btn=$("#nc-export");btn.disabled=true;
+ try{
+  if(nailCard.recolor){ncAdjustPixels();nailCard.recolor=false;}
+  ncRender();if(!nailCard.fits)return;
+  const cv=$("#nc-preview"),img=$("#nc-export-img");
+  img.src=cv.toDataURL("image/png");$("#nc-result").hidden=false;
+  if(!isIOS()){
+   const blob=await new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(new Error("PNG")), "image/png"));
+   const url=URL.createObjectURL(blob),a=document.createElement("a");
+   a.href=url;a.download="RQueenNail_NailCard_"+($("#nc-date").value||"card").replaceAll("-","")+".png";
+   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  }
+  toast(isIOS()?"下の画像を長押しして保存してください":"画像を書き出しました");
+  img.scrollIntoView({behavior:"smooth",block:"center"});
+ }catch(e){toast("画像を書き出せませんでした。もう一度お試しください");}
+ finally{ncRender();}
+}
+async function initNailCard(){
+ const today=new Date();
+ $("#nc-date").value=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+ for(const [id,items] of [["nc-condition",NC_CONDITIONS],["nc-care",NC_CARE]]){
+  for(const label of items){
+   const b=document.createElement("button");b.type="button";b.className="nc-chip";b.textContent=label;b.setAttribute("aria-pressed","false");
+   b.addEventListener("click",()=>{b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true"));ncQueue();});
+   $("#"+id).appendChild(b);
+  }
+ }
+ for(const [key,label,min,max,value] of [["zoom","ズーム",100,300,100],["brightness","明るさ",-30,30,0],["contrast","コントラスト",-30,30,0],["warmth","色味（− 青み ／ ＋ 暖かみ）",-30,30,0],["saturation","鮮やかさ",-30,30,0]]){
+  const row=document.createElement("div");
+  row.innerHTML='<label for="nc-'+key+'">'+label+'<output id="nc-'+key+'-value">'+value+'%</output></label><input id="nc-'+key+'" type="range" min="'+min+'" max="'+max+'" value="'+value+'">';
+  $("#nc-adjust").appendChild(row);
+  $("#nc-"+key).addEventListener("input",e=>{nailCard[key]=Number(e.target.value);$("#nc-"+key+"-value").textContent=e.target.value+"%";ncQueue(key!=="zoom");});
+ }
+ for(const id of ["nc-date","nc-name","nc-staff","nc-comment"]){
+  $("#"+id).addEventListener("input",()=>{
+   const comment=$("#nc-comment").value;
+   $("#nc-count").textContent=Array.from(comment).length+"字 / 目安80字";
+   const found=findNgWords(comment+" "+$("#nc-name").value),warn=$("#nc-warn");
+   warn.textContent=found.length?"「"+found.join("・")+"」はサロンでは使わない表現です。書き出す前に言葉を見直してください。":"";
+   warn.classList.toggle("show",!!found.length);ncQueue();
+  });
+ }
+ $("#nc-file").addEventListener("change",async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const token=++nailCard.loadToken;
+  nailCard.loading=true;$("#nc-photo-status").textContent="写真を読み込んでいます…";ncRender();
+  try{
+   const data=await fileToDataUrl(file,1400),img=await loadImage(data);
+   if(token!==nailCard.loadToken)return;
+   nailCard.image=img;ncReset();$("#nc-photo-status").textContent="写真を読み込みました";
+  }catch(err){$("#nc-photo-status").textContent="写真を読み込めませんでした。JPEG・PNGなどの画像でお試しください。";}
+  finally{if(token===nailCard.loadToken){nailCard.loading=false;ncQueue();}e.target.value="";}
+ });
+ $("#nc-reset").addEventListener("click",ncReset);
+ $("#nc-export").addEventListener("click",ncExport);
+ const photo=$("#nc-photo");let drag=null;
+ photo.addEventListener("pointerdown",e=>{
+  if(!nailCard.adjusted||drag)return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};photo.setPointerCapture(e.pointerId);e.preventDefault();
+ });
+ photo.addEventListener("pointermove",e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const img=nailCard.adjusted,w=photo.width,h=photo.height,s=Math.max(w/img.width,h/img.height)*nailCard.zoom/100;
+  const ratio=w/photo.getBoundingClientRect().width;
+  const mx=(img.width*s-w)/2,my=(img.height*s-h)/2;
+  nailCard.x=mx>0?Math.max(-1,Math.min(1,nailCard.x+(e.clientX-drag.x)*ratio/mx)):0;
+  nailCard.y=my>0?Math.max(-1,Math.min(1,nailCard.y+(e.clientY-drag.y)*ratio/my)):0;
+  drag.x=e.clientX;drag.y=e.clientY;ncQueue();
+ });
+ for(const event of ["pointerup","pointercancel","lostpointercapture"])photo.addEventListener(event,()=>{drag=null;});
+ photo.addEventListener("keydown",e=>{
+  const delta={ArrowLeft:[-.08,0],ArrowRight:[.08,0],ArrowUp:[0,-.08],ArrowDown:[0,.08]}[e.key];
+  if(!delta)return;e.preventDefault();
+  nailCard.x=Math.max(-1,Math.min(1,nailCard.x+delta[0]));nailCard.y=Math.max(-1,Math.min(1,nailCard.y+delta[1]));ncQueue();
+ });
+ ncRender();
+ try{nailCard.logo=await loadImage(EMBEDDED_LOGO);ncQueue();}
+ catch(e){$("#nc-layout-status").textContent="ロゴを読み込めませんでした。ページを開き直してください。";}
+}
+document.addEventListener("DOMContentLoaded",initNailCard);
+
 </script>
 </body>
 </html>
